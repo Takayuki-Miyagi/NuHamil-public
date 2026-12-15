@@ -36,7 +36,7 @@ module OneBodyLabOps
   real(8), parameter :: kmin = 0.d0, kmax = 10.d0
   !logical, parameter :: use_parametric_form_factor = .true.
   real(8), parameter :: Lambda_A = 1040.d0 ! Phys. Rev. D 86, 103511 (2012)
-  real(8), parameter :: d18 = g_A * (1.d0 - g_pi * f_pi / (m_nucleon * g_A)) / m_pi**2 ! This should be small, because of Goldberger-Treimann relation
+  real(8), parameter :: d18 = (g_A - g_pi * f_pi / m_nucleon) / (2.d0 * m_pi**2) ! Krebs et al. arXiv:1610.03569, Eq. (4.41)
   real(8), parameter :: d22 = 2.d0 * g_A / Lambda_A**2
   !real(8), parameter :: d18 = 0.d0
   !real(8), parameter :: d22 = 0.d0
@@ -1272,7 +1272,7 @@ contains
     res(:,:) = 0.d0
     do lam1 = 0, lambda
       lam2 = lambda - lam1
-      flam = sqrt(dble(2*lam1+1)) * &
+      flam = (-1.d0)**lam2 * sqrt(dble(2*lam1+1)) * &
           & sqrt(4.d0*pi*gamma_function(dble(2*lambda+2)) / &
           & (gamma_function(dble(2*lam1+2)) * gamma_function(dble(2*lam2+2))))
       do K = max(abs(lbra-lket), abs(lambda-1)), min(lbra+lket, lambda+1)
@@ -1305,21 +1305,21 @@ contains
             & snj(2*lbra, 1, jbra, 2*lket, 1, jket, 2*K, 2, 2*lambda)
         if(abs(fk) < 1.d-8) cycle
         do X = max(abs(lam1-K), abs(lam2-1)), min(lam1+K, lam2+1)
-          fx = sjs(2*lam1, 2*lam2, 2*lambda, 2, 2*K, 2*X) * dcg(2*lam2, 0, 2, 0, 2*X, 0)
+          fx = (-1.d0)**(lambda+1+K) * sjs(2*lam1, 2*lam2, 2*lambda, 2, 2*K, 2*X) * dcg(2*lam2, 0, 2, 0, 2*X, 0)
           if(abs(fx) < 1.d-8) cycle
 
           do ibra = 1, NMesh
             do iket = 1, NMesh
               res(ibra,iket) = res(ibra,iket) + (fk * flam * fx) * &
                   & general_integral_(pbra(ibra)*hc, lbra, pket(ibra,iket)*hc, lket, lam1, X, K, Q) * &
-                  & (pbra(ibra)*hc)**(lam1+1) * (pket(ibra,iket)*hc)**lam2 / Q**lambda
+                  & (pbra(ibra)*hc)**lam1 * (pket(ibra,iket)*hc)**(lam2+1) / Q**lambda
             end do
           end do
 
         end do
       end do
     end do
-    res(:,:) = res(:,:) * (-1.d0) * 0.5d0 * sqrt(6.d0*dble(jbra+1)*dble(jket+1)*dble(2*lambda+1))
+    res(:,:) = res(:,:) * (-1.d0)**lambda * 0.5d0 * sqrt(6.d0*dble(jbra+1)*dble(jket+1)*dble(2*lambda+1))
   end function func_axial_charge_m1
 
   function func_axial_vector(lbra, jbra, lket, jket, kappa, lambda, Q) result(res)
